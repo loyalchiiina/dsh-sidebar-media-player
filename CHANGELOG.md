@@ -1,3 +1,16 @@
+## 1.1.0 — 2026-12-02
+
+**适配内核 `0.2.3-alpha.2`（本机官方实测，最低 0.2.2-rc.1）· 插件 `1.1.0`**
+
+新增「官方 documentPreviews 音视频预览通道」——以前在产物联动（artifact-linker 路径芯片）或侧边栏文件树里点一个 mp4/mp3，因为官方内核自身不支持音视频预览，会被系统默认程序接管或直接哑掉；现在插件把音视频注册成官方文档预览渲染器，点它就在侧边栏「播放器」页签里弹出并自动播放。
+
+- **新增渲染器**：向官方 `documentPreviews` 注册 `dsh-sidebar-media-player/playable`（视频 16 类 + 音频 15 类扩展名，`loading: 'renderer'`），走官方打开链，不改动宿主代码。
+- **打开即播、可拖动**：侧边栏预览体走 `/media` 路由取文件→整文件 `blob:`（`<video>/<audio>`），`seekable` 完整，进度条可随意拖动；视频带控制条、音频自动播放。
+- **相对/绝对路径自适应**：`resourceAddress` 的 path 段是「相对会话 cwd」的，而 `/media` 只收绝对路径，故优先用官方注入的 `useResource(addr).value.absolutePath` 取绝对路径；首帧资源未 ready 时等绝对路径到位再取，避免一次注定 400 的请求。
+- **为什么用整文件 Blob 不用直链**：`dsh-app://` 自定义协议下 Chromium 不把响应当可随机访问媒体流（实测 `seekable=0.00-0.00` / `buffered=none` / `readyState=1`，而服务端确实回 `206`），直链放出来不能拖进度；整文件 Blob 的 objectURL 是本地可随机访问流，seek 天然可用。
+- **隔离**：预览体是自洽轻量播放器，不依赖面板的 `SMP_STORE`/`audioEl`，与播放器面板、胶囊条完全隔离，不影响 QQ 音乐。
+- **验证**：`node --check` 通过、无 BOM；实测点 `TEST-A/B-video.mp4`、`TEST-C-audio.mp3` → 侧边栏「播放器」页签弹出、画面在播、有声音、可拖进度（日志 `dp-blob ok bytes=…` + `dp-meta seekable=0.00-56.88`）。同轮另修 `dshHomeDir()`/QQ 凭据/diag 落盘目录由 `~/.dsh` 修正为 `~/.dsh-official`（与官方客户端数据根一致）。
+
 ## 1.0.7 — 2026-11-27
 
 **适配内核 `0.2.3-alpha.2`（本机官方实测，最低 0.2.2-rc.1）· 插件 `1.0.7`**
