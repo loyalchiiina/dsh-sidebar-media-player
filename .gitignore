@@ -2,3 +2,10 @@ node_modules/
 *.tgz
 lib/*.BROKEN*
 lib/*.broken*
+lib/*.bak-*
+lib/*.bak
+*.bak
+*.bak-*
+probe-*.cjs
+probe-*.mjs
+

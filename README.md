@@ -2,11 +2,11 @@
 
 侧边栏统一音视频播放器，作为 `dsh-better-sidebar` 的配套插件：一个 viewer 同时接管视频与音频预览，并提供独立的**播放器面板**（QQ 音乐在线曲库 + 本地音乐库）、一条可三态摆放的**胶囊播放条**，以及实时频谱 / 音准 / 歌词 / 字幕等播放态增强。
 
-**适配 DSH 内核 0.2.3-alpha.2（本机官方实测）· 最低要求 0.2.2-rc.1；当前版本 1.1.0。**
+**适配 DSH 内核 0.2.3-alpha.2（本机官方实测）· 最低要求 0.2.2-rc.1；当前版本 1.6.27。**
 
 > 0.2.6 起，此前记录的已知缺陷（进度条拖不动、切歌/收藏/倍速失效、歌词动效不生效、胶囊位置切换后消失等）已逐项修复；发布前对默认值、源码改动与打包清单做过机器断言核验（校验脚本随源码改动在开发环境执行，未纳入发布包）。仍建议先小范围试用再依赖。
 
-- 版本：1.1.0
+- 版本：1.6.27
 - 依赖：`dsh-better-sidebar`（提供 `ctx.betterSidebar` 文件查看器注册服务；缺失时插件自动降级，不影响 DSH 启动）
 
 ## 免责申明（请先读）
@@ -41,11 +41,36 @@
 
 - **视频**：mp4 / webm / mov / m4v / ogv；**音频**：mp3 / wav / flac / ogg / opus / m4a / aac。
 - **点文件即弹出播放（1.1.0）**：在产物联动（路径芯片）或侧边栏文件树里点音视频文件 → 注册到官方 `documentPreviews`，侧边栏「播放器」页签自动弹出并播放，进度条可拖动（整文件 Blob，`seekable` 完整）。
+- **拖动进度条**：自建 Range(206) 流式路由；桌面端 `content-length` 被剥离时用整文件 Blob 兜底，保证时长与 seek 可用（本地音视频与 QQ 音乐 MV 都走这套）。
 - **字幕**：自动加载同目录同名 `.srt / .vtt / .ass`（宿主统一转 VTT），自绘字幕层，支持开关 / 字号 4 档 / 位置 3 档，设置本地记忆。
-- **拖动进度条**：自建 Range(206) 流式路由；桌面端 `content-length` 被剥离时用整文件 Blob 兜底，保证时长与 seek 可用。
 - **不支持的编码**（wma / ape / ncm / qmc 等）给出中文提示，而不是静默无声。
 
-### 2. 侧边栏播放器面板（两个页签：QQ音乐 / 本地音乐）
+### 2. QQ 音乐「看 MV」全链路（1.2.0 起持续增强，1.6.x 成型）
+
+- **单曲看 MV（1.2.0）**：当前曲是在线 QQ 音乐且有官方 MV 时，主控行出现**胶片图标**按钮；点击把封面区换成 MV 视频播放（宿主 `/qq/mv/<vid>` 同源流代理透传 Range/206），再点回到音频，不打断正常音频点播。宿主通过公开接口 `fcg_play_single_song` 取 `vid`，不需要登录。
+- **MV 可拖进度（1.4.0）**：MV 拉成整文件 Blob 播放，`seekable` 完整，进度条能随意拖动快进。
+- **播放 MV 时的界面协同（1.4.0 / 1.4.1 / 1.5.1）**：自动隐藏下方的 MP3 进度条、时间行、按钮行与频谱，只留 MV 自己的控制条；MV 在播时胶囊条不再显示歌词——避免两套进度条/两套歌词打架。
+- **上一个 / 下一个 MV（1.4.0 → 1.6.6）**：MV 卡片头部有上一首/下一首按钮。歌单与「只看 MV」模式下用「独立导航游标 + 三级定位」在**全量播放列表**里逐首找最近一首有 MV 的歌（不是只看前 200 首），找到即切歌并播它的 MV；探测带 3.5s 超时与分批并发，一圈没有 MV 时保持当前 MV 在播并提示「往上/往下没有带 MV 的歌了」。
+- **MV 频道页签（1.6.0）**：QQ 音乐面板新增与网页版 MV 板块对齐的 MV 频道——封面网格 + 搜索 + 翻页，点封面直接播；频道内上一个/下一个直接在内存列表里 ±1，**零网络请求**，不会出现「切几次就切不动」。
+- **MV 频道分区筛选（1.6.1）**：区域（全部/内地/港台/欧美/韩国/日本）、版本（全部/MV/现场/翻唱/舞蹈）、排序（最新/最热）chip 行。
+- **MV 画质选择（1.6.4）**：MV 头部画质按钮显示当前档位，点开可选 标清 360P / 高清 480P / 超清 720P / 全高清 1080P（按上游 `filetype` 精确命名，会员档无权限时不出现在列表），**默认 720P**，原地切换并保留播放位置。宿主保留 `GetMvUrls` 返回的全部档位，MV 流代理支持 `?q=<档位>`。
+- **MV 列表跟随列数（1.6.5）**：MV 网格与歌曲网格共用主控行「卡片列数」6~10 列口径，卡片字号等比缩放，每页条数 = 列数 × 3 行。
+- **MV 分页与歌曲列表统一（1.6.7 / 1.6.8）**：分页条改为与歌单同一套紧凑样式（`上一页 | 1/20 · 355 个MV | 下一页` 一行靠左），并移到列表上方、与「播放全部」同一行位置。
+- **「只看 MV」筛选（1.3.0 / 1.4.7）**：主控行里的**漏斗图标开关**（与心形/循环/歌词同款同位置，开启时高亮、状态记忆）。打开后搜索/歌单/排行榜/新歌/我的歌单等所有歌曲列表只保留有官方 MV 的歌（每首向 `/qq/mv-vid` 探测一次并缓存），没有 MV 的自动隐藏。
+- **胶囊条切到 MV（1.5.0 / 1.5.1 / 1.6.3）**：MV 在播时整条胶囊切到 MV 模式——曲名显示「MV · 歌名」，进度/时长跟随 MV 的 `<video>` 实时同步，播放/暂停直接控制视频（暂停键只暂停，不再关闭 MV），上一个/下一个按「带 MV 的歌」跳，停止键 = 退出 MV 回到音乐并清理频道状态。MV 关掉后胶囊立即恢复普通音频行为，音频播放逻辑零改动。
+- **起播不抢声（1.6.1）**：MV 起播前先暂停音频，不再出现视频与歌曲同时出声。
+
+### 3. 主题与视觉统一（1.6.9 ~ 1.6.27）
+
+- **全面板只剩两种按钮皮肤**：淡底未选中 / 品牌绿底白字选中；分类 chip 与 ghost 按钮统一淡底、无白框（1.6.14 ~ 1.6.16）。
+- **品牌色写死为 `#2f9e6e`**：不再绑定宿主 `--dsw-alias-brand-primary`（该令牌深色近白、浅色近黑，会让浅色主题下的按钮变黑，1.6.20 修复）。
+- **浅色主题可读性（1.6.17 ~ 1.6.21）**：所有按钮、搜索输入框、页签改用**固定中性灰** `rgba(128,128,128,·)` 做底与描边——深浅主题自适应，且不随令牌漂移；聚焦时描边转品牌绿。
+- **尺寸统一**：按钮 `padding 5px 12px` / `border-radius 8px` / `font-size 13px` / `line-height 1.2`（高 28px）；页签行图标按钮用 `.smp-pp-tab.icon` 变体，与文字页签同高（1.6.24）。
+- **胶囊条内只用中性灰阶（1.6.22 / 1.6.23）**：右侧图标按钮、收藏心、音符、音量喇叭、播放列表按钮、底部进度条填充全部由彩色改中性，靠亮度/实心区分状态；品牌绿只留在面板内。
+- **布局细节**：页签与隐藏列表/刷新/检查更新并入控制行右对齐省一整行（1.6.12）；MV 频道内容容器独立内边距、搜索框与「搜 MV」按钮不再被裁（1.6.25）；MV 频道各区块统一 10px 行距（1.6.27）；「使用声明」块加宽到 `min(720px,100%)` 并改用主题文字色（1.6.26）。
+- **双实例仲裁（1.6.2）**：⚡热重载后宿主仍缓存旧 bundle 时，新旧两份客户端会同时挂载抢注册；低版本实例自动退场，胶囊条不再整条消失。
+
+### 4. 侧边栏播放器面板（两个页签：QQ音乐 / 本地音乐）
 
 - **顶部播放器区**：唱盘 + 歌名、歌词区（两句 / 歌词板）、实时频谱（完整柱状）、音准读数（Hz + 音名 + 音分刻度尺）、进度条、控件行。
 - **页签行**：`QQ音乐` / `本地音乐` 两个页签（点页签自动展开列表）+ `隐藏列表`（只留上方播放器）+ `⟲` 刷新 QQ 数据（不重载页面、不中断播放）+ `⟳` 检查更新。
@@ -53,13 +78,13 @@
 - **播放时间**：进度条下方一行、两端贴齐（左当前时间 / 右总时长）；封面卡的副行同时给「当前 / 总时长」，两处同源。
 - 原「系统配置」独立页已并入控件行，不再有单独的设置页。
 
-### 3. 本地音乐库
+### 5. 本地音乐库
 
 - 递归扫描音乐库目录（扫描深度固定 8 层，当前无 UI 可调），支持「重新扫描」「选目录」、点行播放；列表最多显示前 2 万条。
 - 音频项走**整文件 Blob** 读取 → 时长与 seek 完整可靠（这是本地曲能拖动快进的关键）；**视频**与 >250MB 大文件仍走 `/media` 直链，避免占内存。
 - 无封面的歌单/条目统一用**唱片图标**占位；列表行内也带一枚小唱片标记。
 
-### 4. QQ 音乐在线曲库
+### 6. QQ 音乐在线曲库
 
 - 搜索、榜单、歌单（含「我喜欢」）、新歌速递；卡片封面 1:1 `contain` 自适应、VIP 左上角标、播放键右下小圆。
 - **收藏与 QQ 音乐「我喜欢」同源**：胶囊 ♥、面板 ♥、卡片 ♥ 三处读写同一个集合（宿主 `GET /qq/liked` 读、`POST /qq/fav` 写），不是插件自建的本地标记。已收藏的 ♥ 显示为**红色**（`--dsw-alias-state-error-primary`，深浅主题由宿主给值）；写入失败时条上给红字提示并回滚图标，判定为登录过期时会同时把面板切回「未登录」并露出扫码入口（0.2.41 起）。
@@ -73,7 +98,7 @@
   - 卡片角标同步反映状态：VIP 曲开启跳过时角标由 `VIP` 变红字 `VIP✕`；绿钻曲标「试听」并提示「可完整播放（仅下载与无损音质需绿钻）」——**实测绿钻曲在线可整首播放**（`paydownload` 只锁下载）。
   - 早期 1.0.2 版曾有胶囊条与 QQ 面板工具条两个文字入口，**均已移除**，现在只有主控行这一处。
 
-### 5. 胶囊播放条
+### 7. 胶囊播放条
 
 - **三种位置**：输入框上方（默认）/ 页面底部 / 隐藏。选「隐藏」则完全不渲染胶囊条（侧边栏面板顶部的播放器不受影响）。
 - **精简播放条**：可切换成只留音符 + 歌名的一行（与「隐藏」是两件事）。
@@ -117,11 +142,15 @@
 
 ## 截图
 
-![侧边栏播放器面板：唱盘 + 歌词区 + 实时频谱 + 音准读数 + 主控行（含末尾「绿钻」「VIP」两枚跳过开关）+ 「我喜欢」歌单，卡片角标显示 VIP✕ 与试听（深色主题）](docs/screenshots/01-panel-playlist-dark.png)
+![侧边栏播放器面板（浅色主题）：唱盘 + 歌名 + 逐字歌词 + 音准读数（C#2 / 69.9 Hz / +16¢）+ 完整柱状频谱 + 主控行 19 枚同风格按钮 + 「我喜欢」歌单（播放全部 / 上一页 / 1/24 · 422 首 / 下一页 同行）+ 卡片网格（VIP✕ 与试听角标）](docs/screenshots/01-panel-playlist-light.png)
 
-![贴底胶囊播放条：条宽跟随输入框、歌词居中、右侧频谱，最右是主控行（含「绿钻」「VIP」跳过开关）（深色主题）](docs/screenshots/02-capsule-bar-dark.png)
+![QQ 音乐 MV 频道（浅色主题）：顶部播放器区 + 工具条（播放列表 / 6 列 / 同步数据 / 退出登录）+ 歌单分类行（我的歌单 / 推荐歌单 / 分类歌单 / 排行榜 / 新歌 / 搜索 / **MV**）+ MV 搜索框与「搜 MV」按钮 + 区域 / 版本 / 排序 chip 行 + 紧凑分页（1/20 · 355 个MV）+ 6 列 MV 封面网格](docs/screenshots/02-panel-mv-channel-light.png)
 
-![胶囊播放条紧凑态：一层高度，曲名/歌手 + 频谱 + 歌词（深色主题）](docs/screenshots/03-capsule-bar-mini-dark.png)
+![胶囊播放条：条宽跟随输入框、歌词居中、右侧频谱，最右是主控行（含「绿钻」「VIP」跳过开关）；播放 MV 时整条切到 MV 进度与控制（深色主题）](docs/screenshots/03-capsule-bar-dark.png)
+
+![胶囊播放条紧凑态：一层高度，曲名/歌手 + 频谱 + 歌词（深色主题）](docs/screenshots/04-capsule-bar-mini-dark.png)
+
+![侧边栏播放器面板（深色主题）：同一面板在深色下的观感，卡片角标显示 VIP✕ 与试听](docs/screenshots/05-panel-playlist-dark.png)
 
 ## 已知限制
 
@@ -161,11 +190,11 @@ dsh-sidebar-media-player/
 
 A unified audio + video player for `dsh-better-sidebar`. One viewer takes over audio/video preview, and the plugin adds its own **player panel** (QQ Music online library + local library) and a **capsule bar** that can sit in three places, plus live spectrum, pitch readout, lyrics and subtitles.
 
-**Adapts the DSH kernel 0.2.3-alpha.2 (verified locally on the official build), minimum 0.2.2-rc.1; current version 1.1.0.**
+**Adapts the DSH kernel 0.2.3-alpha.2 (verified locally on the official build), minimum 0.2.2-rc.1; current version 1.6.27.**
 
 > Since 0.2.6, the previously documented defects (undroppable scrubber, dead next/favourite/rate controls, lyrics effects not applying, capsule disappearing after changing position) have been fixed one by one. Defaults, source changes and the packed file list were checked with machine assertions during development; those check scripts live in the development environment and are not shipped in this package. Trying it on a small scale first is still recommended.
 
-- Version: 1.1.0
+- Version: 1.6.27
 - Requires: `dsh-better-sidebar` (provides the `ctx.betterSidebar` viewer registration service; when absent the plugin degrades gracefully and never blocks DSH startup)
 
 ## Disclaimer (please read first)
@@ -192,30 +221,78 @@ This plugin is a **third-party hobby tool. It is not an official QQ Music produc
 - **The UI rework**: the 18-button control row in one style, the three-state capsule position (top / bottom / hidden), the compact bar, the lyric + spectrum + pitch area, 6–10 grid columns, vinyl artwork fallback, pager next to "play all".
 - **The main features**: local library with whole-file Blob seeking, favourites shared with QQ Music's "I like", loop modes that also apply to manual next, five lyric effects, subtitles, defaults plus the one-time migration.
 - **The official documentPreviews channel (1.1.0)**: registering a renderer with the host `documentPreviews` service so audio/video opened from artifact links or the sidebar file tree pops up and plays in the sidebar automatically — whole-file `blob:` source, so the scrubber can be dragged.
+- **QQ Music "watch MV" (1.2.0)**: when the current track is an online QQ Music song with an official MV, a film-icon button appears in the control row; clicking swaps the cover area for the MV video (host `/qq/mv/<vid>` same-origin streaming proxy with Range/206 passthrough, seekable), click again to return to audio — without interrupting normal audio playback.
+- **"MV only" filter (1.3.0)**: an "MV only" button at the end of the browse-button row; when on, all song lists (search / playlists / charts / new songs) keep only tracks that have an official MV (each probed once via `/qq/mv-vid` and cached), hiding the rest so you can pick MV-capable songs at a glance.
+- **MV playback polish (1.4.0)**: the MV is fetched as a Blob so it is **seekable**; while an MV plays, the underlying MP3 scrubber / time row / control buttons are hidden (the MV uses its own controls) so two progress bars never fight; the MV header gains **previous/next MV** buttons that walk the play list track by track to the nearest MV-capable song (switching playback to it); the "MV only" button moves into the browse-button row and uses theme tokens throughout (legible in both light and dark themes).
+- **Details (1.6.8)**: the MV channel pager moved to **above** the grid, sharing the song list's playall row container and position.
+- **Details (1.6.9)**: the QQ Music toolbar buttons use a soft fill with a green hover border; the tab area gets 8px side padding so rounded corners no longer touch the panel edge.
+- **Details (1.6.10)**: toolbar buttons switch to a transparent fill with green outline and green label (no grey block in light theme); "Log out" uses a red outline.
+- **Details (1.6.12)**: the QQ Music / Local Music tabs plus hide-list, refresh and check-update buttons move into the player control row and right-align, saving one row; colours use fixed rgba so an unsupported `color-mix()` cannot void the declaration.
+- **Details (1.6.13)**: toolbar buttons are borderless with a transparent fill and primary label colour (green/red outlines removed); the header uses the panel base colour so it no longer shows as a grey band.
+- **Details (1.6.14)**: the top toolbar row and the tab row now share one pill style (same fill token, font size and radius).
+- **Details (1.6.15)**: every button shares one fill token; the selected state is always brand green with a white label.
+- **Details (1.6.16)**: category chips and ghost buttons drop the outline box and use the soft fill; only two skins remain (soft fill / green selected).
+- **Details (1.6.7)**: the MV channel pager now uses the same compact style as the song list (`smp-qq-pager` + small ghost buttons on one line, `1/25 · 600 MVs`), with page size unified to columns × 3 rows.
+- **Details (1.6.6)**: MV prev/next inside a playlist (or the MV-only filtered view) now uses an independent navigation cursor with three-level index resolution instead of the `store.idx` that playlist rebuilds kept rolling back — this fixes "one switch works, then it sticks" and the wrong ordering.
+- **Details (1.6.5)**: the MV channel grid now shares the exact same column setting as the song grid (the 6–10 column button drives both, with proportional card font scaling), and its page size follows 列数 × 3 rows.
+- **Details (1.6.4)**: MV playback gains **quality selection** — a quality button in the MV card header (showing the current tier, e.g. `720P`) opens 标清360P / 高清480P / 超清720P / 全高清1080P, switching in place while keeping the playback position. The host now keeps every tier returned by `GetMvUrls` (the old code only took the last, highest tier) and the MV stream proxy accepts `?q=<tier>`. This release touches the host half, so a full client exit and restart is required.
+- **Details (1.6.3)**: the capsule's fourth button in MV mode is again **exit MV mode** (back to music) instead of pause, and `mvCtl.stop` clears the channel state so the next entry cannot mix up.
+- **Details (1.6.2)**: fixes the capsule bar disappearing after a ⚡hot reload — the host caches the old client bundle, so two instances registered the same slots; a newest-wins mount arbitration now makes the stale instance stand down.
+- **Details (1.6.1)**: the MV channel gains **filters** (region / version / newest·hottest) and fixes two measured bugs: starting an MV no longer plays on top of the song audio, and the capsule no longer mixes in the current song's artist and credits while an MV is playing. Client-only release, ⚡hot reload is enough.
+- **Details (1.6.0)**: the QQ Music panel gains an **MV channel tab** mirroring the web MV section — cover grid, search, paging, click a cover to play. Inside the channel, prev/next MV move ±1 through an in-memory list with **zero network round-trips**, which finally kills the "switching a few times then nothing happens" bug. This release also adds a host route `/qq/mv-search`, so the host half needs a **full client exit and restart** to take effect.
+- **Details (1.5.1)**: in MV mode the capsule's pause button now only pauses the video (it no longer closes the MV); prev/next MV locate their target in the full playlist and actually switch the current track, so long playlists no longer get stuck on the same song; the capsule hides lyrics while an MV is playing.
+- **Details (1.5.0)**: while an MV plays the **floating capsule switches to the MV as a whole** — the title reads "MV · song", progress/duration follow the MV `<video>` in real time, play/pause drives the MV, and prev/next jump between songs that actually have an MV (the capsule's stop button closes the MV). Closing the MV instantly restores normal audio behaviour; audio playback logic is untouched.
+- **Details (1.4.1–1.4.7)**: the spectrum bar is hidden as well while an MV plays; "MV only" is now a **funnel-icon toggle in the main control row** (same style and place as the heart/loop/lyrics buttons, accent-highlighted when on, state remembered), no longer sitting in the browse-button row.
 
 ## Features
 
 ### 1. Unified sidebar audio/video viewer
 
 - **Video**: mp4 / webm / mov / m4v / ogv. **Audio**: mp3 / wav / flac / ogg / opus / m4a / aac.
+- **Click a file and it plays (1.1.0)**: clicking an audio/video file from an artifact link (path chip) or the sidebar file tree registers into the official `documentPreviews`, so a "Player" tab pops up in the sidebar and starts playing — with a fully draggable scrubber (whole-file Blob, complete `seekable`).
+- **Draggable scrubber**: self-hosted Range(206) streaming route; when the desktop shell strips `content-length`, a whole-file Blob rescue keeps duration and seeking working (used by both local media and QQ Music MVs).
 - **Subtitles**: same-name `.srt / .vtt / .ass` auto-loaded (converted to VTT host-side), custom subtitle layer with on/off, 4 font sizes and 3 positions, remembered locally.
-- **Draggable scrubber**: self-hosted Range(206) streaming route; when the desktop shell strips `content-length`, a whole-file Blob rescue keeps duration and seeking working.
 - **Unsupported codecs** (wma / ape / ncm / qmc …) produce an explicit message instead of silence.
 
-### 2. Player panel (two tabs: QQ音乐 / 本地音乐)
+### 2. QQ Music "watch MV" — the full chain (since 1.2.0, matured across 1.6.x)
+
+- **Watch the MV of one track (1.2.0)**: when the current track is an online QQ Music song with an official MV, a **film-icon** button appears in the main control row; clicking swaps the cover area for the MV video (host `/qq/mv/<vid>` same-origin streaming proxy with Range/206 passthrough), clicking again returns to audio without interrupting normal audio playback. The host resolves the `vid` through the public `fcg_play_single_song` API, so no login is required.
+- **Seekable MV (1.4.0)**: the MV is fetched as a whole-file Blob, so `seekable` is complete and the scrubber can be dragged anywhere.
+- **UI cooperation while an MV plays (1.4.0 / 1.4.1 / 1.5.1)**: the MP3 scrubber, time row, button row and spectrum are hidden automatically, leaving only the MV's own controls; the capsule stops showing lyrics — no two progress bars or two lyric layers fighting.
+- **Previous / next MV (1.4.0 → 1.6.6)**: the MV card header carries prev/next buttons. In playlists and in the "MV only" view they use an **independent navigation cursor with three-level index resolution** over the **full play list** (not just the first 200 entries), walking track by track to the nearest MV-capable song and switching playback to it; probes carry a 3.5 s timeout and run in concurrent batches, and when a whole lap finds nothing the current MV keeps playing with the hint "no more MVs upwards/downwards".
+- **MV channel tab (1.6.0)**: the QQ Music panel gains an MV channel mirroring the web MV section — cover grid, search, paging, click a cover to play. Inside the channel prev/next move ±1 through an in-memory list with **zero network round-trips**, so "switching a few times then nothing happens" cannot occur.
+- **MV channel filters (1.6.1)**: region (all / mainland / HK-TW / western / Korea / Japan), version (all / MV / live / cover / dance) and sort (newest / hottest) chip rows.
+- **MV quality selection (1.6.4)**: the MV header quality button shows the current tier and opens 标清 360P / 高清 480P / 超清 720P / 全高清 1080P (named exactly from the upstream `filetype`; tiers the account cannot access are not listed), **720P by default**, switching in place while keeping the playback position. The host keeps every tier returned by `GetMvUrls` and the MV stream proxy accepts `?q=<tier>`.
+- **MV grid follows the column setting (1.6.5)**: the MV grid shares the main control row's 6–10 column setting with the song grid, with proportional card font scaling and page size = columns × 3 rows.
+- **MV paging unified with the song list (1.6.7 / 1.6.8)**: the pager uses the same compact style (`prev | 1/20 · 355 MVs | next` on one left-aligned line) and sits above the grid, on the same row position as "Play all".
+- **"MV only" filter (1.3.0 / 1.4.7)**: a **funnel-icon toggle in the main control row** (same style and place as the heart/loop/lyrics buttons, highlighted when on, state remembered). When on, every song list (search / playlists / charts / new songs / my playlists) keeps only tracks that have an official MV — each probed once via `/qq/mv-vid` and cached — hiding the rest.
+- **The capsule switches to MV (1.5.0 / 1.5.1 / 1.6.3)**: while an MV plays the whole capsule enters MV mode — the title reads "MV · song", progress/duration follow the MV `<video>` in real time, play/pause drives the video (pause only pauses, it no longer closes the MV), prev/next jump between MV-capable songs, and the stop button exits MV mode back to music while clearing the channel state. Closing the MV instantly restores normal audio behaviour; audio playback logic is untouched.
+- **No double audio on start (1.6.1)**: starting an MV pauses the audio first, so video and song never sound at once.
+
+### 3. Theme and visual consistency (1.6.9 – 1.6.27)
+
+- **Only two button skins in the whole panel**: soft fill for unselected, brand green with a white label for selected; category chips and ghost buttons use the same soft fill with no white outline (1.6.14 – 1.6.16).
+- **The brand colour is hard-coded to `#2f9e6e`**: no longer bound to the host's `--dsw-alias-brand-primary`, which is near-white in dark theme and near-black in light theme and turned buttons black in light mode (fixed in 1.6.20).
+- **Light-theme legibility (1.6.17 – 1.6.21)**: every button, search input and tab now uses a **fixed neutral grey** `rgba(128,128,128,·)` for fill and border — it adapts to both themes and never drifts with a token; focus turns the border brand green.
+- **Unified sizing**: buttons use `padding 5px 12px` / `border-radius 8px` / `font-size 13px` / `line-height 1.2` (28 px tall); the tab-row icon buttons use the `.smp-pp-tab.icon` variant so they match text tabs in height (1.6.24).
+- **The capsule uses neutral greys only (1.6.22 / 1.6.23)**: the right-hand icon buttons, favourite heart, note glyph, volume speaker, playlist button and progress fill all moved from colour to neutral grey, signalling state by brightness and fill; brand green stays inside the panel.
+- **Layout details**: the tabs plus hide-list / refresh / check-update merge into the control row and right-align, saving a whole row (1.6.12); the MV channel gets its own content padding so the search box and its button are no longer clipped (1.6.25); MV channel blocks share a 10 px vertical rhythm (1.6.27); the disclaimer block widens to `min(720px,100%)` and uses theme label colours (1.6.26).
+- **Dual-instance arbitration (1.6.2)**: after a ⚡hot reload the host still caches the old bundle, so two client instances mounted and raced for the same slots; the older instance now stands down and the capsule no longer disappears.
+
+### 4. Player panel (two tabs: QQ音乐 / 本地音乐)
 
 - **Top player area**: turntable + title, lyrics (two-line or lyric board), live spectrum (full bars), pitch readout (Hz + note name + cents ruler), scrubber, control row.
 - **Tab row**: `QQ音乐` / `本地音乐` tabs (clicking a tab auto-expands the list) + `Hide list` (keeps only the top player) + `⟲` refresh QQ data (no page reload, no playback interruption) + `⟳` check for updates.
 - **Control row (19 candidate buttons in one style — 18 on screen for audio, 17 for video: the subtitle button only appears for video with a subtitle file detected, the lyrics on/off and lyric-mode buttons only for audio; the row wraps on narrow widths without clipping)**: favourite, previous, play/pause, next, stop, volume, playback rate 0.5–2, loop (order → single → shuffle), spectrum on/off, capsule spectrum (full / thin bars), subtitles, lyrics on/off, lyric mode (two-line/board), lyric effect (none/slide/blur/karaoke/rainbow), capsule position (top/bottom/hidden), grid columns (6–10), compact bar. The "download original file" button was removed in 0.2.23 (and is absent from the "⋯ more settings" menu too).
 - The former standalone "settings" tab has been folded into this control row.
 
-### 3. Local music library
+### 5. Local music library
 
 - Recursively scans the music directory (depth fixed at 8 levels, not configurable in the UI), with rescan, pick-directory and per-row play; the list shows at most 20,000 entries.
 - Audio items are read as a **whole-file Blob** so duration and seeking are complete and reliable; **video** and files over 250MB still stream from `/media` to keep memory flat.
 - Playlists/items without artwork fall back to a **vinyl record icon** (also shown inline in each list row).
 
-### 4. QQ Music online library
+### 6. QQ Music online library
 
 - Search, charts, playlists (including "I like"), new songs; 1:1 `contain` artwork, VIP corner badge, small play button.
 - **Favourites are shared with QQ Music's own "I like"**: capsule heart, panel heart and card heart all read and write the same remote collection (host `GET /qq/liked` / `POST /qq/fav`), not a local flag. A liked heart turns **red** (`--dsw-alias-state-error-primary`); a failed write shows a red hint on the bar and rolls the icon back, and an expired login also flips the panel to "not signed in" with the QR entry (0.2.41).
@@ -229,7 +306,7 @@ This plugin is a **third-party hobby tool. It is not an official QQ Music produc
   - Card badges follow the state: a VIP card shows a red `VIP✕` instead of `VIP` while skipping is on, and green-diamond cards are labeled 「试听」 with the tooltip "plays in full (only downloads and lossless quality need green diamond)" — **measured: green-diamond tracks play in full online**; `paydownload` only locks downloads.
   - Versions up to 1.0.2 had two text entry points (capsule bar and QQ panel toolbar); **both were removed**, the main control row is the only entry now.
 
-### 5. Capsule bar
+### 7. Capsule bar
 
 - **Three positions**: above the input box (default) / bottom of the window / hidden. Choosing "hidden" stops rendering the capsule entirely (the panel's top player is unaffected).
 - **Compact mode** shrinks it to one line with just a note glyph and the title.
@@ -266,11 +343,15 @@ Upgrading to 0.2.6 runs a **one-time migration** (localStorage marker `smp.appea
 
 ## Screenshots
 
-![The sidebar player panel: turntable, lyric area, live spectrum, pitch readout, main control row (with the 「绿钻」/「VIP」skip switches at its tail) and the "I like" playlist whose cards carry VIP✕ / 试听 badges (dark theme)](docs/screenshots/01-panel-playlist-dark.png)
+![The sidebar player panel (light theme): turntable, title, word-by-word lyrics, pitch readout (C#2 / 69.9 Hz / +16¢), full-bar spectrum, the 19-button control row, and the "I like" playlist (play all / prev / 1/24 · 422 tracks / next on one row) with VIP✕ and 试听 badges on the cards](docs/screenshots/01-panel-playlist-light.png)
 
-![The bottom capsule bar: width tracks the composer, lyric centered, spectrum on the right, control row with the 「绿钻」/「VIP」skip switches (dark theme)](docs/screenshots/02-capsule-bar-dark.png)
+![The QQ Music MV channel (light theme): player area, toolbar (playlist / 6 cols / sync data / sign out), the playlist-category row (my playlists / recommended / categories / charts / new songs / search / **MV**), the MV search box with its 搜 MV button, the region / version / sort chip row, a compact pager (1/20 · 355 MVs) and a 6-column MV cover grid](docs/screenshots/02-panel-mv-channel-light.png)
 
-![Compact capsule bar: one row, title/artist + spectrum + lyric (dark theme)](docs/screenshots/03-capsule-bar-mini-dark.png)
+![The capsule bar: width tracks the composer, lyric centered, spectrum on the right, control row with the 「绿钻」/「VIP」skip switches; while an MV plays the whole bar switches to MV progress and controls (dark theme)](docs/screenshots/03-capsule-bar-dark.png)
+
+![Compact capsule bar: one row, title/artist + spectrum + lyric (dark theme)](docs/screenshots/04-capsule-bar-mini-dark.png)
+
+![The same player panel in dark theme, cards carrying VIP✕ and 试听 badges](docs/screenshots/05-panel-playlist-dark.png)
 
 ## Known limitations
 
