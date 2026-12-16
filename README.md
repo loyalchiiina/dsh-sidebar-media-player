@@ -1,12 +1,12 @@
 # 侧边栏多媒体播放器（dsh-sidebar-media-player）
 
-侧边栏统一音视频播放器，作为 `dsh-better-sidebar` 的配套插件：一个 viewer 同时接管视频与音频预览，并提供独立的**播放器面板**（QQ 音乐在线曲库 + 本地音乐库）、一条可三态摆放的**胶囊播放条**，以及实时频谱 / 音准 / 歌词 / 字幕等播放态增强。
+侧边栏统一音视频播放器，作为 `dsh-better-sidebar` 的配套插件：一个 viewer 同时接管视频与音频预览，并提供独立的**播放器面板**（QQ 音乐在线曲库 + 本地音乐库）、一条可三态摆放的**胶囊播放条**，以及实时频谱 / 音准 / 歌词 / 字幕等播放态增强。1.6.42～1.6.45 起支持**重载 / 重启续播**：歌单、当前歌曲、播放进度、MV 进度、音量与倍速都会恢复，回来后保持暂停、点播放才发声。
 
-**适配 DSH 内核 0.2.3-alpha.2（本机官方实测）· 最低要求 0.2.2-rc.1；当前版本 1.6.41。**
+**适配 DSH 内核 0.2.3-alpha.2（本机官方实测）· 最低要求 0.2.2-rc.1；当前版本 1.6.46。**
 
 > 0.2.6 起，此前记录的已知缺陷（进度条拖不动、切歌/收藏/倍速失效、歌词动效不生效、胶囊位置切换后消失等）已逐项修复；发布前对默认值、源码改动与打包清单做过机器断言核验（校验脚本随源码改动在开发环境执行，未纳入发布包）。仍建议先小范围试用再依赖。
 
-- 版本：1.6.41
+- 版本：1.6.46
 - 依赖：`dsh-better-sidebar`（提供 `ctx.betterSidebar` 文件查看器注册服务；缺失时插件自动降级，不影响 DSH 启动）
 
 ## 免责申明（请先读）
@@ -42,6 +42,7 @@
 - **视频**：mp4 / webm / mov / m4v / ogv；**音频**：mp3 / wav / flac / ogg / opus / m4a / aac。
 - **点文件即弹出播放（1.1.0）**：在产物联动（路径芯片）或侧边栏文件树里点音视频文件 → 注册到官方 `documentPreviews`，侧边栏「播放器」页签自动弹出并播放，进度条可拖动（整文件 Blob，`seekable` 完整）。
 - **拖动进度条**：自建 Range(206) 流式路由；桌面端 `content-length` 被剥离时用整文件 Blob 兜底，保证时长与 seek 可用（本地音视频与 QQ 音乐 MV 都走这套）。
+- **重载 / 重启续播（1.6.42 ~ 1.6.45）**：歌单、当前曲目、播放位置、音量 / 静音 / 倍速会存一份轻量快照（`smp.playback`，覆盖同一键，不随播放时长累积）；客户端重载或重启后回到上次位置并保持暂停，切歌、暂停 / 继续、MV 播放 / 退出 MV 都会同步更新。恢复不会自动出声，点播放才继续；MV 进度单独存在 `mv` 段，不会回落到切入 MV 前那首歌。
 - **字幕**：自动加载同目录同名 `.srt / .vtt / .ass`（宿主统一转 VTT），自绘字幕层，支持开关 / 字号 4 档 / 位置 3 档，设置本地记忆。
 - **不支持的编码**（wma / ape / ncm / qmc 等）给出中文提示，而不是静默无声。
 
@@ -60,14 +61,14 @@
 - **胶囊条切到 MV（1.5.0 / 1.5.1 / 1.6.3）**：MV 在播时整条胶囊切到 MV 模式——曲名显示「MV · 歌名」，进度/时长跟随 MV 的 `<video>` 实时同步，播放/暂停直接控制视频（暂停键只暂停，不再关闭 MV），上一个/下一个按「带 MV 的歌」跳，停止键 = 退出 MV 回到音乐并清理频道状态。MV 关掉后胶囊立即恢复普通音频行为，音频播放逻辑零改动。
 - **起播不抢声（1.6.1）**：MV 起播前先暂停音频，不再出现视频与歌曲同时出声。
 
-### 3. 主题与视觉统一（1.6.9 ~ 1.6.41）
+### 3. 主题与视觉统一（1.6.9 ~ 1.6.43）
 
 - **全面板只剩两种按钮皮肤**：淡底未选中 / 品牌绿底白字选中；分类 chip 与 ghost 按钮统一淡底、无白框（1.6.14 ~ 1.6.16）。
 - **品牌色写死为 `#2f9e6e`**：不再绑定宿主 `--dsw-alias-brand-primary`（该令牌深色近白、浅色近黑，会让浅色主题下的按钮变黑，1.6.20 修复）。
 - **浅色主题可读性（1.6.17 ~ 1.6.21）**：所有按钮、搜索输入框、页签改用**固定中性灰** `rgba(128,128,128,·)` 做底与描边——深浅主题自适应，且不随令牌漂移；聚焦时描边转品牌绿。
 - **尺寸统一**：按钮 `padding 5px 12px` / `border-radius 8px` / `font-size 13px` / `line-height 1.2`（高 28px）；页签行图标按钮用 `.smp-pp-tab.icon` 变体，与文字页签同高（1.6.24）。
 - **胶囊条内只用中性灰阶（1.6.22 / 1.6.23）**：右侧图标按钮、收藏心、音符、音量喇叭、播放列表按钮、底部进度条填充全部由彩色改中性，靠亮度/实心区分状态；品牌绿只留在面板内。
-- **布局细节**：页签与隐藏列表/刷新/检查更新并入控制行右对齐省一整行（1.6.12）；MV 频道内容容器独立内边距、搜索框与「搜 MV」按钮不再被裁（1.6.25）；MV 频道各区块统一 10px 行距（1.6.35）；「使用声明」块加宽到 `min(720px,100%)` 并改用主题文字色（1.6.26）。
+- **布局细节**：页签与隐藏列表/刷新/检查更新并入控制行右对齐省一整行（1.6.12）；MV 频道内容容器独立内边距、搜索框与「搜 MV」按钮不再被裁（1.6.25）；MV 频道各区块统一 10px 行距（1.6.35）；「使用声明」块加宽到 `min(720px,100%)` 并改用主题文字色（1.6.26）。
 - **MV 画质选择器与跨会话保活（1.6.35）**：画质按钮挪到 MV 播放卡头部最右，文字显示为「画质 720P」，点击展开 360P / 480P / 720P / 1080P 档位菜单（默认 720P，原地换档并保持播放位置）；MV 播放状态提升为模块级单例，切换对话不再关闭 MV 卡，回来后从上次进度继续（不自动播放）。
 - **双实例仲裁（1.6.2）**：⚡热重载后宿主仍缓存旧 bundle 时，新旧两份客户端会同时挂载抢注册；低版本实例自动退场，胶囊条不再整条消失。
 
@@ -143,6 +144,10 @@
 
 ## 截图
 
+![播放器功能演示（GIF，约 4 分 36 秒）：侧边栏播放器面板、QQ 音乐歌单与 MV、重载 / 重启续播](https://raw.githubusercontent.com/loyalchiiina/dsh-sidebar-media-player/main/media/music-player-demo.gif)
+
+[▶ 观看带声音的完整演示视频（MP4，27.5 MB）](https://raw.githubusercontent.com/loyalchiiina/dsh-sidebar-media-player/main/media/music-player-demo.mp4)
+
 ![侧边栏播放器面板（浅色主题）：唱盘 + 歌名 + 逐字歌词 + 音准读数（C#2 / 69.9 Hz / +16¢）+ 完整柱状频谱 + 主控行 19 枚同风格按钮 + 「我喜欢」歌单（播放全部 / 上一页 / 1/24 · 422 首 / 下一页 同行）+ 卡片网格（VIP✕ 与试听角标）](docs/screenshots/01-panel-playlist-light.png)
 
 ![QQ 音乐 MV 频道（浅色主题）：顶部播放器区 + 工具条（播放列表 / 6 列 / 同步数据 / 退出登录）+ 歌单分类行（我的歌单 / 推荐歌单 / 分类歌单 / 排行榜 / 新歌 / 搜索 / **MV**）+ MV 搜索框与「搜 MV」按钮 + 区域 / 版本 / 排序 chip 行 + 紧凑分页（1/20 · 355 个MV）+ 6 列 MV 封面网格](docs/screenshots/02-panel-mv-channel-light.png)
@@ -189,13 +194,13 @@ dsh-sidebar-media-player/
 
 # dsh-sidebar-media-player (Sidebar Media Player)
 
-A unified audio + video player for `dsh-better-sidebar`. One viewer takes over audio/video preview, and the plugin adds its own **player panel** (QQ Music online library + local library) and a **capsule bar** that can sit in three places, plus live spectrum, pitch readout, lyrics and subtitles.
+A unified audio + video player for `dsh-better-sidebar`. One viewer takes over audio/video preview, and the plugin adds its own **player panel** (QQ Music online library + local library) and a **capsule bar** that can sit in three places, plus live spectrum, pitch readout, lyrics and subtitles. From 1.6.42 to 1.6.45 it also supports **resume after reload / restart**: the queue, current track, playback position, MV position, volume and speed are restored, coming back paused until you press play.
 
-**Adapts the DSH kernel 0.2.3-alpha.2 (verified locally on the official build), minimum 0.2.2-rc.1; current version 1.6.41.**
+**Adapts the DSH kernel 0.2.3-alpha.2 (verified locally on the official build), minimum 0.2.2-rc.1; current version 1.6.46.**
 
 > Since 0.2.6, the previously documented defects (undroppable scrubber, dead next/favourite/rate controls, lyrics effects not applying, capsule disappearing after changing position) have been fixed one by one. Defaults, source changes and the packed file list were checked with machine assertions during development; those check scripts live in the development environment and are not shipped in this package. Trying it on a small scale first is still recommended.
 
-- Version: 1.6.41
+- Version: 1.6.46
 - Requires: `dsh-better-sidebar` (provides the `ctx.betterSidebar` viewer registration service; when absent the plugin degrades gracefully and never blocks DSH startup)
 
 ## Disclaimer (please read first)
@@ -252,6 +257,7 @@ This plugin is a **third-party hobby tool. It is not an official QQ Music produc
 - **Video**: mp4 / webm / mov / m4v / ogv. **Audio**: mp3 / wav / flac / ogg / opus / m4a / aac.
 - **Click a file and it plays (1.1.0)**: clicking an audio/video file from an artifact link (path chip) or the sidebar file tree registers into the official `documentPreviews`, so a "Player" tab pops up in the sidebar and starts playing — with a fully draggable scrubber (whole-file Blob, complete `seekable`).
 - **Draggable scrubber**: self-hosted Range(206) streaming route; when the desktop shell strips `content-length`, a whole-file Blob rescue keeps duration and seeking working (used by both local media and QQ Music MVs).
+- **Resume after reload / restart (1.6.42–1.6.45)**: the playlist, current track, playback position, volume, mute and playback rate are kept in a small snapshot (`smp.playback`, overwriting the same key and never growing with playback time). After a client reload or restart the last position is restored paused; track changes, pause/resume, and MV playback/exit stay in sync. Restored audio never autoplays — press play to continue. MV position is stored separately in the `mv` block, so it never falls back to the song that was playing before the MV.
 - **Subtitles**: same-name `.srt / .vtt / .ass` auto-loaded (converted to VTT host-side), custom subtitle layer with on/off, 4 font sizes and 3 positions, remembered locally.
 - **Unsupported codecs** (wma / ape / ncm / qmc …) produce an explicit message instead of silence.
 
@@ -277,7 +283,7 @@ This plugin is a **third-party hobby tool. It is not an official QQ Music produc
 - **Light-theme legibility (1.6.17 – 1.6.21)**: every button, search input and tab now uses a **fixed neutral grey** `rgba(128,128,128,·)` for fill and border — it adapts to both themes and never drifts with a token; focus turns the border brand green.
 - **Unified sizing**: buttons use `padding 5px 12px` / `border-radius 8px` / `font-size 13px` / `line-height 1.2` (28 px tall); the tab-row icon buttons use the `.smp-pp-tab.icon` variant so they match text tabs in height (1.6.24).
 - **The capsule uses neutral greys only (1.6.22 / 1.6.23)**: the right-hand icon buttons, favourite heart, note glyph, volume speaker, playlist button and progress fill all moved from colour to neutral grey, signalling state by brightness and fill; brand green stays inside the panel.
-- **Layout details**: the tabs plus hide-list / refresh / check-update merge into the control row and right-align, saving a whole row (1.6.12); the MV channel gets its own content padding so the search box and its button are no longer clipped (1.6.25); MV channel blocks share a 10 px vertical rhythm (1.6.35); the disclaimer block widens to `min(720px,100%)` and uses theme label colours (1.6.26).
+- **Layout details**: the tabs plus hide-list / refresh / check-update merge into the control row and right-align, saving a whole row (1.6.12); the MV channel gets its own content padding so the search box and its button are no longer clipped (1.6.25); MV channel blocks share a 10 px vertical rhythm (1.6.35); the disclaimer block widens to `min(720px,100%)` and uses theme label colours (1.6.26).
 - **MV quality picker and cross-session keep-alive (1.6.35)**: the quality button now sits at the far right of the MV card header, labelled "画质 720P"; clicking it opens a 360P / 480P / 720P / 1080P menu (720P by default, switched in place and keeping the playback position). The MV playback state is lifted to a module-level singleton, so switching conversations no longer closes the MV card - it resumes from the last position, without auto-playing.
 - **Dual-instance arbitration (1.6.2)**: after a ⚡hot reload the host still caches the old bundle, so two client instances mounted and raced for the same slots; the older instance now stands down and the capsule no longer disappears.
 
@@ -344,6 +350,10 @@ Upgrading to 0.2.6 runs a **one-time migration** (localStorage marker `smp.appea
 | Build stamp at the panel bottom (`构建 YYYY-MM-DD HH:mm`) | Tells you whether the new bundle is loaded |
 
 ## Screenshots
+
+![Feature demo (GIF, about 4 min 36 s): sidebar player panel, QQ Music playlists and MV, and resume after reload / restart](https://raw.githubusercontent.com/loyalchiiina/dsh-sidebar-media-player/main/media/music-player-demo.gif)
+
+[▶ Watch the full demo with sound (MP4, 27.5 MB)](https://raw.githubusercontent.com/loyalchiiina/dsh-sidebar-media-player/main/media/music-player-demo.mp4)
 
 ![The sidebar player panel (light theme): turntable, title, word-by-word lyrics, pitch readout (C#2 / 69.9 Hz / +16¢), full-bar spectrum, the 19-button control row, and the "I like" playlist (play all / prev / 1/24 · 422 tracks / next on one row) with VIP✕ and 试听 badges on the cards](docs/screenshots/01-panel-playlist-light.png)
 

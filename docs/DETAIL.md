@@ -2,7 +2,7 @@
 
 # Sidebar media player · full description
 
-> Version **1.6.27** ｜ Built for DSH core **0.2.3-alpha.2** ｜ Third-party hobby tool, not an official QQ Music product
+> Version **1.6.46** ｜ Requires DSH core **0.2.2-rc.1** ｜ Third-party hobby tool, not an official QQ Music product
 
 This plugin puts "listen to music, watch video, watch MVs — all inside the DSH sidebar" into one player, and makes **any audio/video file you click from an artifact link play right there in the sidebar**. Below is every feature, including what is new in this release.
 
@@ -19,6 +19,7 @@ A host-registered player that opens files from the sidebar file tree and pops up
 - **A scrubber you can actually drag**: the host exposes a Range(206) streaming route; because the desktop shell strips `content-length` and collapses `seekable` to zero width, the player fetches the whole file as a Blob and hands it to `<video>` / `<audio>`. Duration and seeking therefore work — **the same fix rescues QQ Music MV seeking**.
 - **Subtitles**: same-name `.srt` / `.vtt` / `.ass` are auto-loaded (converted to VTT host-side); the subtitle layer has on/off, 4 font sizes and 3 positions, remembered locally.
 - **Unsupported codecs** (`wma` / `ape` / `ncm` / `qmc` …) report "not supported" explicitly instead of playing silence.
+- **Resume after reload / restart (1.6.42–1.6.45)**: remembers the current queue, track, playback position, MV position, volume and speed. After a reload or restart it returns to the last position paused and only makes sound after you press play. The snapshot lives in one overwritten `localStorage` key, does not grow with listening time, and never stores audio or video files.
 
 ---
 

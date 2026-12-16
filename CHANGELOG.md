@@ -1,3 +1,34 @@
+## 1.6.46
+
+- **修复：MV 画质菜单被桌面客户端标题栏 / 最小化按钮遮挡，三个画质选项点不到、无法选择**。根因：v1.6.37 把菜单从绝对定位改成 `position:fixed` 后仍固定按 `bottom` 向上展开；MV 画质按钮靠近播放器顶部时，菜单会弹出视口上沿并伸进 Electron 标题栏区域，被最小化 / 最大化 / 关闭按钮盖住，点击落到窗口控件而不是菜单项。
+- **改**：画质菜单改为始终在按钮**下方**展开（`top = 按钮 bottom + 6`），空间不足时用 `maxHeight + overflowY:auto` 兜底；按钮的 `getBoundingClientRect().height` 一并写入定位状态，菜单彻底脱离标题栏。
+
+## 1.6.45
+
+- **修复：播放 MV 时暂停键失效（暂停后又自动续播）**。对比 v1.6.41→v1.6.44：MV 暂停事件旧逻辑把 `__SMP_MV_WANT_PLAY__` 置回 `true`；v1.6.43 起每次 `timeupdate` 都 `publish()` + 写进度快照，store 每秒更新触发 React 重渲染 → 内联 `ref` 回调重新 `__smpMvAttachHost`，`__smpMvPark` 看到「已暂停 + WANT_PLAY=true」便自动 `play()`，用户按暂停像没反应。现改为 `pause` 事件清掉 `WANT_PLAY`（`__SMP_MV_PAUSE_KEEP__` 仍保留给程序化暂停），`play` 事件才置回。
+- **修复：歌曲重载恢复后显示在播、进度条在走却没声音，切歌才响**。根因：`smpPlaybackBoot` 普通歌分支把 `volume=0` 洗成 1；音量/静音/倍速只写 state 没写回 `<audio>`；旧快照里本地 blob: URL / 旧会话 mediaScope 被复用会被宿主 `/media` 会话围栏拒绝；`loadedmetadata` 先 `applyResume` 再 `currentTime=1e101` 探底时长，打断刚恢复的 seek/play。
+- **改**：新增 `smpApplyAudioProps` 把恢复的音量/静音/倍速写回 `<audio>`；`smpPlaybackApplyResume` 等 `seeked` 后再 `play()`（500ms 兜底）；探底前记下恢复进度，`setTimeout(0)` 退回后再续播，并加 `__smpDurProbeBusy` 防止探底期间把 1e101 写进进度/快照；本地曲快照剔除 blob: 及带旧 sessionId 的 `/media?...` 直链（凡有 path 的本地项都不复用旧 url），`smpPlaybackBoot` 暂缓到 `SmpPlayerPanel` 挂载后用本次会话 scope `setScope` 再重新拉 `/media`（`getMediaScope` 保留快照记录的 cwd）；原 `timeupdate/seeked/play/pause/ended/setList` 写秒级快照逻辑继续，`smp.playback` 格式与 1.6.44 兼容。
+- **不改**：v1.6.42 歌单/进度记忆、v1.6.43 MV 进度快照范围、v1.6.44 MV 顶层字段取 MV 状态逻辑。
+
+## 1.6.44
+
+- **修复：播放 MV 时重载后恢复成切 MV 前那首歌的进度，而不是正在播放的 MV 进度**。根因：v1.6.43 的快照顶层 `title`/`time`/`isVideo` 仍从旧歌的 `state` 读取（MV 期间这些字段不更新）；`__smpMvPublishFromEl` 只更新 `pos`，没有同步 `dur`/`playing`；挂载写法用 `resumePlay` 是否存在来判断是否重载恢复，导致 `mvCur`/`mvDur` 被写回 0。
+- **改**：MV 在播时 `smp.playback` 顶层以正在播放的 MV 为准（`title`/`isVideo`/`time`/`duration`/`playing` 来自 `__SMP_MV_STATE`），`mv` 段保留 `vid`/`name`/`pos`/`qList`/`qSel`/`from`/`list`/`idx`/`playing`/`cur`/`dur`。
+- **改**：`__smpMvPublishFromEl` 每个事件同步更新 `__SMP_MV_STATE` 的 `pos`/`dur`/`playing`；`__smpMvSet` 切换到新 `vid` 时先清空上一支 MV 的进度并清 store 残留；挂载与 `loadedmetadata` 恢复时机修正，`resumePlay` 等定位完成后再消费，重载/重挂不再把 MV 进度清零。
+- **不改**：v1.6.42 歌曲歌单/进度记忆、v1.6.43 MV 开关与暂停行为。
+
+## 1.6.43
+
+- **修复：播放 MV 时重载只恢复切 MV 前那首歌的进度，MV 进度不保存**。根因：v1.6.42 的快照只看 `state.list`，而 MV 起播时 `setList([], false, 0)` 会提前返回并移除快照键（state.list 仍留着旧歌单）；`__smpMvPublishFromEl` 更新 MV 进度时没有写快照，`__SMP_MV_STATE` 也只在内存里。
+- **改**：`smp.playback` 快照新增 `mv` 段（`vid` / `name` / `pos` / 画质列表 `qList`+`qSel` / 来源 `from` + 队列 `list`+`idx` / `playing` / `cur` / `dur`），MV 在播时快照不再返回 `null`。MV 的 `timeupdate` 走 1 秒节流写快照，`meta`/`play`/`pause`/`ended` 立即写；MV 开关（`__smpMvSet`）时同步重写或清除。
+- **改**：`smpPlaybackBoot` 读到 `mv` 段时，先把 `vid`、画质档位、队列和播放位置写回 `globalThis.__DSH_SMP_MV_STATE__`（`pos` 取快照 `pos` 与 `cur` 的较大值，`resumePlay` 记住离开时是否在播），并同步 `mvOn`/`mvTitle`/`mvCur`/`mvDur`/`mvPlaying` 等 store 字段；不再调用 `loadIndex` 恢复成旧歌。常驻 `<video>` 的 `loadedmetadata` 回调按 `__SMP_MV_STATE.pos` 定位并（若离开时在播）续播；该 `resumePlay` 只消费一次。MV 已退出且无音频列表时快照键会被删除，不再复活旧状态。
+- **不改**：音频歌单/进度记忆（v1.6.42）行为保持不变。
+
+## 1.6.42
+
+- **新增：播放进度记忆**。彻底退出 DSH / 页面重载后，侧边栏音乐播放器自动回到上次的歌单和播放位置（`localStorage` 的 `smp.playback` 键）。`timeupdate` 每秒存一次快照，`pagehide` / `beforeunload` / 切后台时再补写一次；下次加载在 `SMP_STORE` 初始化末尾读回歌单与 `idx`，等 `loadedmetadata` 后把 `currentTime` 定位到上次秒数。离开时正在播的曲目会尝试续播（受浏览器自动播放策略限制时保持暂停在该进度）。歌单快照保留 `path` 等字段，`blob:` URL 不存，重载后由 `ensureItemUrl` 重建。
+- **修复：`PREF_PLAYBACK_QQ` 只读不写**。`smpQQStartPlayback` 现在真正把在线播放队列写入该偏好，刷新后 `openQueue` 的「持久化在线队列」回退不再是死路。
+
 ## 1.6.41
 
 - **修复：关掉侧边栏面板后 MV 停播，必须重新打开播放器才能继续**。根因在 v1.6.34 的常驻 `<video>`：组件卸载时把它从 DOM 里摘掉，而**脱离文档的 `<video>` 会被 Chromium 判为不可见并暂停**，所以「不重载」解决了、`「后台继续播」`没解决。
