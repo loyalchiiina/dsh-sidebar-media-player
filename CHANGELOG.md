@@ -1,3 +1,9 @@
+## 1.6.47
+
+- **文档：重写「来源与致谢」，明确参考版本与当前 UI 的重做范围**。参考基线写明 `dsh-music-player v1.0.4`（MIT，作者 kendu76，tag 提交 `89b4e2b`，2026-11-09）：胶囊条初版借鉴其挂载落位、两层容器结构与部分外壳样式数值；当前 1.6.x 已统一 28px 控件、两套按钮皮肤、品牌绿 / 固定中性灰配色、同风格控件行与菜单、三态胶囊与精简条、MV 整条接管、画质 / 音量 / 倍速 / 循环等，和上游已有大量差异。QQ 音乐接口层 `lib/qq.js` / `lib/qrc.js` 继续按上游 v1.0.4 的 MIT 许可保留原作者版权与署名。
+- **文档：统一把容易误解的复制类措辞改为「借鉴 / 参考 / 沿用」**；README 中英文、`docs/DETAIL*.md`、package description、locale 描述与源码出处注释同步更新；当前功能说明不再写「19 枚 / 18-button」这类会随界面变化的硬编码数量。
+- **不改功能逻辑**：本版仅文档与说明性文字更新；客户端 `VERSION` 与包版本升到 1.6.47，便于 GitHub / npm / 开发日志对齐。
+
 ## 1.6.46
 
 - **修复：MV 画质菜单被桌面客户端标题栏 / 最小化按钮遮挡，三个画质选项点不到、无法选择**。根因：v1.6.37 把菜单从绝对定位改成 `position:fixed` 后仍固定按 `bottom` 向上展开；MV 画质按钮靠近播放器顶部时，菜单会弹出视口上沿并伸进 Electron 标题栏区域，被最小化 / 最大化 / 关闭按钮盖住，点击落到窗口控件而不是菜单项。
@@ -476,7 +482,7 @@ QQ 音乐「看 MV」：在播放器面板里，当前曲是在线 QQ 音乐且�
 
 - 用户现象：NEXT 端胶囊播放可直接进 QQ 音乐「我喜欢」并播放、点胶囊「播放列表」会自动弹出侧边栏播放器；装到官方 dsh 端后两处都失灵，且第一次点播放常无反应、要再点一次。
 - 根因 A（侧边栏不弹出）：`exports.inject` 一直是 `[]`，cordis 下裸读 `ctx.sidebarRight` 会抛 `cannot get property "sidebarRight" without inject`；胶囊桥拿不到 `openTab`，只能退化成条上浮层，官方侧边栏播放器页签不被打开。诊断日志证据：`~/.dsh/data/smp-diag.log` 反复出现 `services tabs=none right=none bs=no`。
-- 修复 A：照抄 `dsh-deepseek-web-free` 与日程助手 1.1.20 已验证写法，`inject` 声明内核确实提供的 `slots / locale / sidebarRight / sidebarRightTabs / uiConversation` 五个服务；`betterSidebar` 仍走响应式软依赖，不会把官方端 entry 拖成 pending。桥接函数再补 `ctx.get("sidebarRight")` 兜底。
+- 修复 A：借鉴 `dsh-deepseek-web-free` 与日程助手 1.1.20 已验证写法，`inject` 声明内核确实提供的 `slots / locale / sidebarRight / sidebarRightTabs / uiConversation` 五个服务；`betterSidebar` 仍走响应式软依赖，不会把官方端 entry 拖成 pending。桥接函数再补 `ctx.get("sidebarRight")` 兜底。
 - 根因 B（要点两次播放）：空列表点播放时 `mineFirstRev` 信号在 `loggedIn=false` 分支被提前标记已消费，登录态随后变 true 后 effect 不再处理，必须第二次点击才能进「我喜欢」。
 - 修复 B：未登录时不消费 rev，等 `loggedIn` 变 true 后由同一 effect 自动续跑；一次点击即可完成「打开侧边栏播放器 → 切我喜欢 → 加载歌单 → 播第一首」。
 - 生效方式：改了客户端 bundle（`lib/client.js`），本插件为 Junction 实装、不走 HMR，**必须彻底退出官方 dsh 客户端再启动**；Ctrl+R / Ctrl+Shift+R 不会重新读盘。

@@ -2,7 +2,7 @@
 
 # Sidebar media player · full description
 
-> Version **1.6.46** ｜ Requires DSH core **0.2.2-rc.1** ｜ Third-party hobby tool, not an official QQ Music product
+> Version **1.6.47** ｜ Requires DSH core **0.2.2-rc.1** ｜ Third-party hobby tool, not an official QQ Music product
 
 This plugin puts "listen to music, watch video, watch MVs — all inside the DSH sidebar" into one player, and makes **any audio/video file you click from an artifact link play right there in the sidebar**. Below is every feature, including what is new in this release.
 
@@ -19,7 +19,7 @@ A host-registered player that opens files from the sidebar file tree and pops up
 - **A scrubber you can actually drag**: the host exposes a Range(206) streaming route; because the desktop shell strips `content-length` and collapses `seekable` to zero width, the player fetches the whole file as a Blob and hands it to `<video>` / `<audio>`. Duration and seeking therefore work — **the same fix rescues QQ Music MV seeking**.
 - **Subtitles**: same-name `.srt` / `.vtt` / `.ass` are auto-loaded (converted to VTT host-side); the subtitle layer has on/off, 4 font sizes and 3 positions, remembered locally.
 - **Unsupported codecs** (`wma` / `ape` / `ncm` / `qmc` …) report "not supported" explicitly instead of playing silence.
-- **Resume after reload / restart (1.6.42–1.6.45)**: remembers the current queue, track, playback position, MV position, volume and speed. After a reload or restart it returns to the last position paused and only makes sound after you press play. The snapshot lives in one overwritten `localStorage` key, does not grow with listening time, and never stores audio or video files.
+- **Resume after reload / restart (1.6.42 onward)**: remembers the current queue, track, playback position, MV position, volume and speed. After a reload or restart it returns to the last position paused and only makes sound after you press play. The snapshot lives in one overwritten `localStorage` key, does not grow with listening time, and never stores audio or video files.
 
 ---
 
@@ -116,7 +116,7 @@ This round collapsed dozens of button looks into one system that stays clean in 
 
 - **Top player area**: turntable + title, lyrics (two-line or lyric board), live spectrum (full bars), pitch readout (Hz + note name + cents ruler), scrubber, control row.
 - **Tab row**: `QQ音乐` / `本地音乐` tabs (clicking a tab auto-expands the list) + `Hide list` (keeps only the top player) + `⟲` refresh QQ data (no page reload, no playback interruption) + `⟳` check for updates.
-- **Control row**: 19 candidate buttons in one style — 18 on screen for audio, 17 for video (the subtitle button only appears for video with a subtitle file detected; the lyrics on/off and lyric-mode buttons only for audio; the row wraps on narrow widths without clipping) —
+- **Control row**: candidate buttons share one visual style; how many appear depends on the current mode and available features (the subtitle button only appears for video with a subtitle file detected; the lyrics on/off and lyric-mode buttons only for audio; the row wraps on narrow widths without clipping) —
   favourite, previous, play/pause, next, stop, volume, playback rate 0.5–2, loop (order → single → shuffle), spectrum on/off, capsule spectrum (full / thin bars), subtitles, lyrics on/off, lyric mode (two-line / board), lyric effect (none / slide / blur / karaoke / rainbow), capsule position (top / bottom / hidden), grid columns (6–10), compact bar.
 - The former standalone "settings" tab has been folded into this control row; the "download original file" button was removed in 0.2.23.
 
@@ -176,4 +176,4 @@ This round collapsed dozens of button looks into one system that stays clean in 
 
 ## 10. Credits & provenance
 
-The capsule UI and the QQ Music API layer are adapted from an upstream MIT project (dsh-music-player v1.0.4); the sidebar move, the button system, the UI rework and the main features are original. See the "Credits & provenance" section of the README.
+The upstream reference baseline is `dsh-music-player v1.0.4` (MIT, by kendu76; tag commit `89b4e2b`, 2026-11-09). The first version drew on its capsule-bar placement, two-layer container structure and part of its shell sizing and styling values; the relevant source sections retain the upstream copyright and MIT permission notice. **The current 1.6.x interface and interactions have since been substantially reworked in this project** (unified 28px controls with two button skins, hard-coded brand green #2f9e6e and fixed neutral greys, single-style control-row buttons and menus, the three-position capsule and compact bar, whole-capsule takeover while an MV plays, quality / volume / speed / loop controls, lyric / spectrum / pitch / subtitle areas and the list grid). It differs substantially from upstream v1.0.4 and is no longer the upstream interface. The QQ Music API layer in `lib/qq.js` and `lib/qrc.js` retains the upstream v1.0.4 MIT implementation, with copyright remaining with the original author, kendu76. The sidebar move, the button system, the later UI rework and the main features are original to this project. See the "Credits & provenance" section of the README.
