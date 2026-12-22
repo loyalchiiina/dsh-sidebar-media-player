@@ -1,3 +1,13 @@
+## 1.6.49
+
+- **修复：作词/作曲署名过长把右侧按钮挤出胶囊**。根因：闲置态 `.dsh-music-bar-credits`（`flex:0 0 auto; white-space:nowrap`）按内容全宽展开且无省略，歌名/频谱/歌词被挤到 0 宽并把按钮顶出胶囊。改为 `flex:0 1 auto; min-width:0; max-width:16%` + `text-overflow:ellipsis`（窄档 `narrow` 更紧 40%），`artist` 同步 `max-width:24%` 省略；极窄（`data-narrow="2"`）直接隐藏署名。原则：能放下就显示全名，超长才省略。
+- **修复：胶囊宽度放不下一句歌词时被挤出胶囊、或换行改变高度**。改回**单行**：歌词容器 `flex:1 1 0; min-width:0; justify-content:center`，文字 `white-space:nowrap; overflow:hidden` + 两端遮罩 `mask-image` 线性渐变淡出；胶囊高度锁定 `46px`（`min/max-height` 同值），既不被歌词撑高、也不横向溢出到圆角外。
+- **修复：歌词在频谱右侧剩余空间没有居中（右端留大片空白）**。根因：闲置态透明的 `.dsh-music-bar-time`（`flex:0 0 auto`）仍按内容占约 65px 宽，把歌词可用区间右侧截短。改为闲置态（`.dsh-music-bar-controls:not(.on)`）把时间/提示压成 0 宽（`max-width:0` + 去 margin/padding），歌词得以铺满「频谱右缘 → 胶囊右缘」并在其中居中。
+- **修复：胶囊较窄时悬停滑出的按钮很宽 / 出胶囊**。改为按钮组**胶囊内绝对定位浮层**：`position:absolute; right:6px; top:50%; translateY(-50%)`，带不透明底色 `--dsw-alias-bg-elevated`、1px 描边与阴影，把被覆盖的歌名/频谱/歌词干净遮住，不透明不重叠；胶囊宽度与上下高度均不变（实测 320px / 280px 两档按钮全部落在胶囊内）。
+- **修复：只用胶囊播放后打开侧边栏，面板歌词不显示**。根因：面板歌词加载 effect 在面板路径重复走「读快照」分支并覆盖 store 回灌。面板改为 effect 首行 `if (isPanelBody) return;` 早退，交由 store 订阅 effect 以 `lyricLinesRev` / `lyricLine` 变化回灌，胶囊与面板时刻一致显示歌词。
+- **适配内核**：本机官方桌面版 DSH 内核实测 **0.3.0-rc.4**（`engines.dsh >=0.2.2-rc.1` 满足）；README 中英文、locale `meta.description` 内核句同步为 0.3.0-rc.4。
+- 客户端 `VERSION` 与包版本升到 1.6.49。
+
 ## 1.6.48
 
 - **修复：暂停后再点播放没反应、切下一首却正常（续播自愈）**。根因：续播走同一 `src` 的 `play()`，失败被空的 `.catch(function () {})` 静默吞掉；而旧流在暂停期间失效（QQ 的 vkey 直链过期、宿主代理回 4xx）会让 `<audio>` 进入 `error` 态，此后同 `src` 的 `play()` 永久 reject，只有换 `src`（切歌）才会重建媒体资源——表现就是「暂停后点播放没反应，切下一首顺利播放」。

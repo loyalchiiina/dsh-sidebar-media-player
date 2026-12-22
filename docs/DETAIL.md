@@ -2,7 +2,7 @@
 
 # Sidebar media player · full description
 
-> Version **1.6.48** ｜ Requires DSH core **>=0.2.2-rc.1** (tested on **0.3.0-rc.4**) ｜ Third-party hobby tool, not an official QQ Music product
+> Version **1.6.49** ｜ Requires DSH core **>=0.2.2-rc.1** (tested on **0.3.0-rc.4**) ｜ Third-party hobby tool, not an official QQ Music product
 
 This plugin puts "listen to music, watch video, watch MVs — all inside the DSH sidebar" into one player, and makes **any audio/video file you click from an artifact link play right there in the sidebar**. Below is every feature, including what is new in this release.
 
