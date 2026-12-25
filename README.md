@@ -2,11 +2,11 @@
 
 侧边栏统一音视频播放器，作为 `dsh-better-sidebar` 的配套插件：一个 viewer 同时接管视频与音频预览，并提供独立的**播放器面板**（QQ 音乐在线曲库 + 本地音乐库）、一条可三态摆放的**胶囊播放条**，以及实时频谱 / 音准 / 歌词 / 字幕等播放态增强。1.6.42 起支持**重载 / 重启续播**：歌单、当前歌曲、播放进度、MV 进度、音量与倍速都会恢复，回来后保持暂停、点播放才发声。
 
-**适配 DSH 内核 0.3.0-rc.4（本机官方桌面版实测）· 最低要求 0.2.2-rc.1；当前版本 1.6.49。**
+**适配 DSH 内核 0.3.0-rc.4（本机官方桌面版实测）· 最低要求 0.2.2-rc.1；当前版本 1.6.50。**
 
 > 0.2.6 起，此前记录的已知缺陷（进度条拖不动、切歌/收藏/倍速失效、歌词动效不生效、胶囊位置切换后消失等）已逐项修复；发布前对默认值、源码改动与打包清单做过机器断言核验（校验脚本随源码改动在开发环境执行，未纳入发布包）。仍建议先小范围试用再依赖。
 
-- 版本：1.6.49
+- 版本：1.6.50
 - 依赖：`dsh-better-sidebar`（提供 `ctx.betterSidebar` 文件查看器注册服务；缺失时插件自动降级，不影响 DSH 启动）
 
 ## 免责申明（请先读）
@@ -40,7 +40,7 @@
 ### 1. 侧边栏统一音视频播放器
 
 - **视频**：mp4 / webm / mov / m4v / ogv；**音频**：mp3 / wav / flac / ogg / opus / m4a / aac。
-- **点文件即弹出播放（1.1.0）**：在产物联动（路径芯片）或侧边栏文件树里点音视频文件 → 注册到官方 `documentPreviews`，侧边栏「播放器」页签自动弹出并播放，进度条可拖动（整文件 Blob，`seekable` 完整）。
+- **点文件即弹出播放（1.1.0）**：在产物联动（路径芯片）或侧边栏文件树里点音视频文件 → 注册到官方 `documentPreviews`，侧边栏「播放器」页签自动弹出并播放，进度条可拖动（整文件 Blob，`seekable` 完整）。1.6.50 起工作区外的产物同样可播（单文件放行，目录浏览仍受围栏保护）。
 - **拖动进度条**：自建 Range(206) 流式路由；桌面端 `content-length` 被剥离时用整文件 Blob 兜底，保证时长与 seek 可用（本地音视频与 QQ 音乐 MV 都走这套）。
 - **重载 / 重启续播（1.6.42 起）**：歌单、当前曲目、播放位置、音量 / 静音 / 倍速会存一份轻量快照（`smp.playback`，覆盖同一键，不随播放时长累积）；客户端重载或重启后回到上次位置并保持暂停，切歌、暂停 / 继续、MV 播放 / 退出 MV 都会同步更新。恢复不会自动出声，点播放才继续；MV 进度单独存在 `mv` 段，不会回落到切入 MV 前那首歌。
 - **字幕**：自动加载同目录同名 `.srt / .vtt / .ass`（宿主统一转 VTT），自绘字幕层，支持开关 / 字号 4 档 / 位置 3 档，设置本地记忆。
@@ -196,11 +196,11 @@ dsh-sidebar-media-player/
 
 A unified audio + video player for `dsh-better-sidebar`. One viewer takes over audio/video preview, and the plugin adds its own **player panel** (QQ Music online library + local library) and a **capsule bar** that can sit in three places, plus live spectrum, pitch readout, lyrics and subtitles. From 1.6.42 onward it also supports **resume after reload / restart**: the queue, current track, playback position, MV position, volume and speed are restored, coming back paused until you press play.
 
-**Adapts the DSH kernel 0.3.0-rc.4 (verified locally on the official desktop build), minimum 0.2.2-rc.1; current version 1.6.49.**
+**Adapts the DSH kernel 0.3.0-rc.4 (verified locally on the official desktop build), minimum 0.2.2-rc.1; current version 1.6.50.**
 
 > Since 0.2.6, the previously documented defects (undroppable scrubber, dead next/favourite/rate controls, lyrics effects not applying, capsule disappearing after changing position) have been fixed one by one. Defaults, source changes and the packed file list were checked with machine assertions during development; those check scripts live in the development environment and are not shipped in this package. Trying it on a small scale first is still recommended.
 
-- Version: 1.6.49
+- Version: 1.6.50
 - Requires: `dsh-better-sidebar` (provides the `ctx.betterSidebar` viewer registration service; when absent the plugin degrades gracefully and never blocks DSH startup)
 
 ## Disclaimer (please read first)
@@ -226,7 +226,7 @@ This plugin is a **third-party hobby tool. It is not an official QQ Music produc
 - **The capsule buttons**: favourite, previous, play/pause, next, stop, volume and playlist, all driven by the same store as the sidebar buttons.
 - **Independent UI work and rework**: single-style control-row buttons (the number shown varies with the display mode), the three-state capsule position (top / bottom / hidden), the compact bar, the lyric + spectrum + pitch area, 6–10 grid columns, vinyl artwork fallback, and pager next to "play all".
 - **The main features**: local library with whole-file Blob seeking, favourites shared with QQ Music's "I like", loop modes that also apply to manual next, five lyric effects, subtitles, defaults plus the one-time migration.
-- **The official documentPreviews channel (1.1.0)**: registering a renderer with the host `documentPreviews` service so audio/video opened from artifact links or the sidebar file tree pops up and plays in the sidebar automatically — whole-file `blob:` source, so the scrubber can be dragged.
+- **The official documentPreviews channel (1.1.0)**: registering a renderer with the host `documentPreviews` service so audio/video opened from artifact links or the sidebar file tree pops up and plays in the sidebar automatically — whole-file `blob:` source, so the scrubber can be dragged. Since 1.6.50 files outside the workspace open too (single-file allowance; directory browsing stays fenced).
 - **QQ Music "watch MV" (1.2.0)**: when the current track is an online QQ Music song with an official MV, a film-icon button appears in the control row; clicking swaps the cover area for the MV video (host `/qq/mv/<vid>` same-origin streaming proxy with Range/206 passthrough, seekable), click again to return to audio — without interrupting normal audio playback.
 - **"MV only" filter (1.3.0)**: an "MV only" button at the end of the browse-button row; when on, all song lists (search / playlists / charts / new songs) keep only tracks that have an official MV (each probed once via `/qq/mv-vid` and cached), hiding the rest so you can pick MV-capable songs at a glance.
 - **MV playback polish (1.4.0)**: the MV is fetched as a Blob so it is **seekable**; while an MV plays, the underlying MP3 scrubber / time row / control buttons are hidden (the MV uses its own controls) so two progress bars never fight; the MV header gains **previous/next MV** buttons that walk the play list track by track to the nearest MV-capable song (switching playback to it); the "MV only" button moves into the browse-button row and uses theme tokens throughout (legible in both light and dark themes).
@@ -255,7 +255,7 @@ This plugin is a **third-party hobby tool. It is not an official QQ Music produc
 ### 1. Unified sidebar audio/video viewer
 
 - **Video**: mp4 / webm / mov / m4v / ogv. **Audio**: mp3 / wav / flac / ogg / opus / m4a / aac.
-- **Click a file and it plays (1.1.0)**: clicking an audio/video file from an artifact link (path chip) or the sidebar file tree registers into the official `documentPreviews`, so a "Player" tab pops up in the sidebar and starts playing — with a fully draggable scrubber (whole-file Blob, complete `seekable`).
+- **Click a file and it plays (1.1.0)**: clicking an audio/video file from an artifact link (path chip) or the sidebar file tree registers into the official `documentPreviews`, so a "Player" tab pops up in the sidebar and starts playing — with a fully draggable scrubber (whole-file Blob, complete `seekable`). Since 1.6.50 files outside the workspace open too (single-file allowance; directory browsing stays fenced).
 - **Draggable scrubber**: self-hosted Range(206) streaming route; when the desktop shell strips `content-length`, a whole-file Blob rescue keeps duration and seeking working (used by both local media and QQ Music MVs).
 - **Resume after reload / restart (1.6.42 onward)**: the playlist, current track, playback position, volume, mute and playback rate are kept in a small snapshot (`smp.playback`, overwriting the same key and never growing with playback time). After a client reload or restart the last position is restored paused; track changes, pause/resume, and MV playback/exit stay in sync. Restored audio never autoplays — press play to continue. MV position is stored separately in the `mv` block, so it never falls back to the song that was playing before the MV.
 - **Subtitles**: same-name `.srt / .vtt / .ass` auto-loaded (converted to VTT host-side), custom subtitle layer with on/off, 4 font sizes and 3 positions, remembered locally.

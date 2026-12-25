@@ -1,3 +1,11 @@
+## 1.6.50
+
+- **修复：侧边栏「播放器」页签打开工作区外的音视频文件时 `播放出错（code=4）`**。根因：文档预览体先用官方 `useResource(...).value.absolutePath` 拿到绝对路径，再请求 `/dsh-sidebar-media-player/media`；而宿主路由的媒体围栏只允许「会话 cwd / 音乐库 / ~/Music / `DSH_SIDEBAR_MEDIA_ROOTS`」之下的文件。用户从产物路径芯片或文件树点开的文件常在 `E:\...` 等其他盘，越界 → 400；客户端 fetch 整文件失败后退回直连 `<video src>` 同样 400，浏览器报 `MEDIA_ERR_SRC_NOT_SUPPORTED`（code=4）。
+- **改法**：`/media` 增加 `external=1` 语义，仅放行「单个、已存在、扩展名确属音视频」的工作区外文件；目录列举 `/dir`、音乐库 `/library` 的围栏完全不变（`isBrowsable`/`isAllowedTarget` 未改）。文档预览体只在拿到绝对路径时附加 `external=1`，相对路径仍按会话 cwd 解析并受围栏保护。
+- **顺带**：`/media` 的 `path` 现在真正支持文件头注释写的 `abs|rel` 契约——相对路径按会话权威 cwd 解析（目录类路由仍要求绝对路径）；`requireAbsolute` 兼容 UNC 路径。
+- 自测：自测脚本 5 项围栏/放行/相对路径断言 + 本地 HTTP 实测整文件 200（491516 B）与 Range 206（`bytes 1000-1099/491516`）全过。
+- 客户端 `VERSION` 与包版本升到 1.6.50。
+
 ## 1.6.49
 
 - **修复：作词/作曲署名过长把右侧按钮挤出胶囊**。根因：闲置态 `.dsh-music-bar-credits`（`flex:0 0 auto; white-space:nowrap`）按内容全宽展开且无省略，歌名/频谱/歌词被挤到 0 宽并把按钮顶出胶囊。改为 `flex:0 1 auto; min-width:0; max-width:16%` + `text-overflow:ellipsis`（窄档 `narrow` 更紧 40%），`artist` 同步 `max-width:24%` 省略；极窄（`data-narrow="2"`）直接隐藏署名。原则：能放下就显示全名，超长才省略。

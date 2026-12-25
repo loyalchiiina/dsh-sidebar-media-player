@@ -2,7 +2,7 @@
 
 # Sidebar media player · full description
 
-> Version **1.6.49** ｜ Requires DSH core **>=0.2.2-rc.1** (tested on **0.3.0-rc.4**) ｜ Third-party hobby tool, not an official QQ Music product
+> Version **1.6.50** ｜ Requires DSH core **>=0.2.2-rc.1** (tested on **0.3.0-rc.4**) ｜ Third-party hobby tool, not an official QQ Music product
 
 This plugin puts "listen to music, watch video, watch MVs — all inside the DSH sidebar" into one player, and makes **any audio/video file you click from an artifact link play right there in the sidebar**. Below is every feature, including what is new in this release.
 
@@ -15,7 +15,7 @@ A host-registered player that opens files from the sidebar file tree and pops up
 - **Supported formats**
   - Video: `mp4` / `webm` / `mov` / `m4v` / `ogv`
   - Audio: `mp3` / `wav` / `flac` / `ogg` / `opus` / `m4a` / `aac`
-- **Click and it plays (new in 1.1.0)**: the plugin registers an audio/video renderer into the official `documentPreviews`, so clicking a **path chip in an artifact link** or a **file in the sidebar file tree** pops up a "Player" tab and starts playing immediately — no download step, no hand-off to a system player.
+- **Click and it plays (new in 1.1.0)**: the plugin registers an audio/video renderer into the official `documentPreviews`, so clicking a **path chip in an artifact link** or a **file in the sidebar file tree** pops up a "Player" tab and starts playing immediately — no download step, no hand-off to a system player. Since 1.6.50 files outside the workspace open too (single-file allowance only; directory browsing stays fenced).
 - **A scrubber you can actually drag**: the host exposes a Range(206) streaming route; because the desktop shell strips `content-length` and collapses `seekable` to zero width, the player fetches the whole file as a Blob and hands it to `<video>` / `<audio>`. Duration and seeking therefore work — **the same fix rescues QQ Music MV seeking**.
 - **Subtitles**: same-name `.srt` / `.vtt` / `.ass` are auto-loaded (converted to VTT host-side); the subtitle layer has on/off, 4 font sizes and 3 positions, remembered locally.
 - **Unsupported codecs** (`wma` / `ape` / `ncm` / `qmc` …) report "not supported" explicitly instead of playing silence.
